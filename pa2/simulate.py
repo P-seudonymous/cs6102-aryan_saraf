@@ -9,7 +9,6 @@ import h5py
 
 # AES S-box
 sbox = [
-    # 0     1     2     3     4     5     6     7     8     9     a     b     c     d     e     f
     0x63,
     0x7C,
     0x77,
