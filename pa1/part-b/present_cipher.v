@@ -102,19 +102,43 @@ output [63:0] rkey;             // next round key
 
 // declare any necessary wires/reg
 wire [63:0] sbox_inp;
-
+wire [63:0] sbox_out;
+//wire [63:0] perm_out;
 
 // instantiate your present_keyschedule module to change the next state of key update and next round key
 
+present_keyschedule ks (
+    .kstate_in(kstate_in),
+    .round_counter(round_counter),
+    .kstate_out(kstate_out),
+    .rkey(rkey)
+);
 
 // add round key to the plaintext state input
 assign sbox_inp = pstate_in ^ rkey;
 
 // perform sbox operation, instantiate the sbox module
 
+genvar i;
+generate
+    for (i = 0; i < 16; i = i + 1) begin : sbox_layer
+        wire [3:0] sbox_inp_i;
+        wire [3:0] sbox_out_i;
+
+        sbox u_sbox (
+            .inp (sbox_inp[4*i+3 : 4*i]),
+            .outp(sbox_out_i)
+        );
+        assign sbox_out[4*i+3:4*i] = sbox_out_i;
+    end
+endgenerate
 
 // perform bit-permutation operation, instantiate the bit-permutation module
 
+perm p0 (
+    .state_in (sbox_out),
+    .state_out(pstate_out)
+);
 
 endmodule
 
@@ -133,18 +157,35 @@ output [63:0] rkey;                 // next round key
 
 // declare any necessary wires/reg
 
+wire [79:0] rotated;
+wire [3:0] sbox_out; // instantiating sbox for bits [79:76] of the rotated key state
+wire [79:0] after_sbox;
 
 // generate the next round key from the current key update state
-
+assign rkey = kstate_in[79:16];
 
 // perform the key update operation
 // use the concatenation operator for the 1st step
 
+assign rotated = {kstate_in[18:0],kstate_in[79:19]}; // rotate by 61 bits(right rotate by 19 bits), {a, b} -> concatenation of a(msb)&b
+
 // for 2nd step, perform sbox operation on 79 to 76 bits of key state
 
+sbox s0 (.inp(rotated[79:76]), .outp(sbox_out));
+
+assign after_sbox = {sbox_out, rotated[75:0]};
 
 // NOTE: for the 3rd step in key update, xor the 19 to 15 bits with (round_counter + 1), instead of round_counter
 
+// top chunk -> 60 bits, unchanged
+// middle chunk -> 5 bits(XORed)
+// bottom chunk -> 15 bits, unchanged
+
+assign kstate_out = {
+    after_sbox[79:20],
+    after_sbox[19:15] ^ (round_counter + 5'd1),
+    after_sbox[14:0]
+};
 
 endmodule
 
@@ -160,11 +201,14 @@ output [63:0] state_out;        // output state
 // ===== DO NOT MODIFY ANYTHING ABOVE THIS =====
 
 // declare any necessary wires/reg
-
-
+genvar i;
 // perform the bit-permutation operation by either using high level constructs for concurrency or continuous assignments
 
+generate
+    for (i = 0; i < 64; i = i + 1) begin : perm_loop
+        assign state_out[16*(i%4) + i/4] = state_in[i];
+    end
+endgenerate
 
 endmodule
-
 // =========================================================

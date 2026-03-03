@@ -5,7 +5,6 @@ reg clk;
 reg rst;
 reg [63:0] plaintext;
 reg [79:0] key;
-
 reg en;
 reg krdy;
 reg prdy;
