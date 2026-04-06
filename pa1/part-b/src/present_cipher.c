@@ -11,6 +11,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+
 // define a byte structure consisted of two 4 bit nibbles
 // the structure has packed attributes (prevent the compiler from adding padding in memory between them)
 typedef struct __attribute__((__packed__)) byte{
@@ -279,4 +280,3 @@ int main() {
     free(ciphertext);
     return 0;
 }
-

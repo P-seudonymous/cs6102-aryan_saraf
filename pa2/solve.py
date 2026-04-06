@@ -1,7 +1,6 @@
 import numpy as np
 import h5py
 
-# Load HDF5 file
 with h5py.File("./team_simulated.h5", "r") as data:
     traces = np.array(data["trace_array"][:])
     plaintexts = np.array(data["textin_array"][:]).astype(np.uint8)
@@ -275,7 +274,7 @@ hw = np.array(
     [bin(n).count("1") for n in range(256)], dtype=np.float64
 )  # hamming weight lookup
 
-# Normalize traces for faster correlation
+# normalized traces for faster correlation
 traces_mean = np.mean(traces, axis=0)
 traces_std = np.std(traces, axis=0)
 traces_norm = (traces - traces_mean) / (traces_std + 1e-10)
@@ -283,29 +282,27 @@ traces_norm = (traces - traces_mean) / (traces_std + 1e-10)
 recovered_key = []
 
 for byte_idx in range(16):
-    print(f"\nAttacking byte {byte_idx}...", end=" ")
+    print(f"\n byte {byte_idx}...", end=" ")
 
     max_corr = -1
     best_key = 0
 
-    # Attack all 256 key guesses
     for key_guess in range(256):
-        # Compute S-box output: S[P[i] ⊕ k]
+        # s[pt(i)^key]
         intermediate = sbox[plaintexts[:, byte_idx] ^ key_guess]
 
-        # Hamming weight hypothesis
+        # hw hypothesis
         hyp = hw[intermediate]
 
-        # Normalize hypothesis
+        # normalized hypothesis
         hyp_mean = np.mean(hyp)
         hyp_std = np.std(hyp)
         hyp_norm = (hyp - hyp_mean) / (hyp_std + 1e-10)
 
-        # Compute correlation across all samples (vectorized)
-        # This is the bottleneck but much faster than loop
+        # correlation across all samples
         corr = np.dot(hyp_norm, traces_norm) / len(hyp_norm)
 
-        # Get max absolute correlation
+        # max absolute correlation
         max_corr_sample = np.max(np.abs(corr))
 
         if max_corr_sample > max_corr:
@@ -315,8 +312,8 @@ for byte_idx in range(16):
     recovered_key.append(best_key)
     print(f"0x{best_key:02x} (corr: {max_corr:.4f})")
 
-# Display result
+
 key_bytes = bytes(recovered_key)
 print(f"\n{'=' * 60}")
-print(f"Recovered Key (hex): {key_bytes.hex()}")
+print(f"recovered_key (hex): {key_bytes.hex()}")
 print(f"{'=' * 60}")
