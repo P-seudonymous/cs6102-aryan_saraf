@@ -39,11 +39,13 @@ My correct guess will correspond to the column, not JUST the element, since all 
 
 ### Why does CPA work, Statistically?
 
-If i have $\infty$ traces -> Correlational Coefficient = 0
+If i have $\infty$ traces -> Correlational Coefficient = 0, but only for the incorrect guess.
 
 Why? -> Law of Large Numbers.
 
-- As a sample tend to $\infty$, the mean tends to the average of the entire population, i.e. repeating an experiment infinite times and averaging out the result will get you closer to the expected result.
+- As a sample tend to $\infty$, spurious correlations between wrong key guesses and actual power traces average out to 0.
+- For the correct guess, the correlation tends to a nonzero value (ideally $\pm$ 1 under a perfect power model), since the hypothesis is aligned with the actual leakage.
+- Therefore, the more the traces, the easier it is to distinguish the correct guess from the noise floor of wrong guesses.
 - Mathematical formula is below.
 
 $\frac{1}{N} \sum_{i=1}^{N} X_i \xrightarrow{N \to \infty} \mathbb{E}[X]$
@@ -58,7 +60,7 @@ Firstly, we need to set some ground rules, since we cannot directly use r as r $
 
 To normally distribute Pearson's r, Fisher's Z-Transform is utilized.
 
-$Z' = \frac{1}{2} \left[ \ln(1 + r) - \ln(1 - r) \right]$ or Z' = arctan(r)
+$Z' = \frac{1}{2} \left[ \ln(1 + r) - \ln(1 - r) \right]$ or Z' = arctanh(r)
 
 Instead of computing these values, we can also use a table which has pre-computed values.
 
@@ -70,7 +72,7 @@ Standard Error = $\frac{1}{\sqrt{N - 3}}$ , where N -> Number of Traces.
 
 Now, in the Z space, Z(Confidence Interval) = $Z \pm 1.96 \cdot \frac{1}{\sqrt{N - 3}}$
 
-Why 1.96, since in the normal curve, the value of x-axis is aproximately $\pm $ 1.96 $\mu $ which covers 95% of the area under the curve.
+Why 1.96, since in the standard normal curve, the value of x-axis is aproximately $\pm $ 1.96 $\mu $ (standard deviation) which covers 95% of the area under the curve.
 
 To get Correlational Value -> r = tanh(Z).
 
@@ -110,7 +112,6 @@ This line in the code is just doing a matrix Transpose of hypothesis_centered an
 
 Why? -> (256, num_traces) @ (num_traces, num_points) => This multiplication give me (256, num_points) as the final matrix, which is exactly what my numerator should be.
 
-After computing that, we can just check for the highest `r` since this is most likely a 0th order attack, had it been a higher order attack, we would have had to implement Confidence Intervals as well.
+After computing that, we can just check for the highest `r` since this is most likely a 1st order attack.
 
 Doing this gives me the key.
-
