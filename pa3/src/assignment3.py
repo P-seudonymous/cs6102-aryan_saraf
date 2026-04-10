@@ -264,6 +264,12 @@ inv_sbox = [
 # write your code here #
 ########################
 
+# pairwise hamming weight sei
+
+
+def popcount(x):
+    return bin(x).count("1")
+
 
 ################################
 # do no edit anything below this
@@ -288,6 +294,23 @@ key_guess = 0
 
 # you may write your code below this to complete your assignment
 
+
+def pairwise_score(keyguess):
+    intermediate = [inv_sbox[ct ^ keyguess] for ct in ciphertext_bytes]
+    score = 0
+    for i in range(len(intermediate)):
+        for j in range(i + 1, len(intermediate)):
+            if popcount(intermediate[i] ^ intermediate[j]) == 2:
+                score += 1
+    return score
+
+
+best_score = -1
+for keyguess in range(256):
+    score = pairwise_score(keyguess)
+    if score > best_score:
+        best_score = score
+        key_guess = keyguess
 
 #########################
 # do not edit this line #
